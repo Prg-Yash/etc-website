@@ -1,0 +1,6 @@
+{
+  "name": "Cafe ETC | Eat. Talk. Cherish.",
+  "description": "Cafe ETC (Eat Talk Cherish) in Mulund West, Mumbai. Pure Veg Mumbai-style street food, Masala Maggi, vada pav, burgers, pasta, chai and coffee.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
