@@ -25,6 +25,11 @@ test('v7 3D hero layout switches cleanly between widescreen desktop and portrait
   assert.equal(mobile.x, 0);
   assert.equal(mobile.y, -1.1);
   assert.equal(mobile.s, 0.42);
+
+  const compactStage = computeHero3DLayout(350, 252, true);
+  assert.equal(compactStage.x, 0);
+  assert.ok(compactStage.y > mobile.y);
+  assert.ok(computeHero3DLayout(240, 330, true).s < compactStage.s);
 });
 
 test('v7 3D hero rig pose hides shadow and steam while dropping, reveals both on landing, and fades steam on top-down tilt', () => {

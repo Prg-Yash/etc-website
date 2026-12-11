@@ -47,9 +47,11 @@ export function createInitialHero3DState(landed = false): Hero3DState {
 /**
  * Pure mirror of the v7 hero 3D responsive cup placement.
  */
-export function computeHero3DLayout(width: number, height: number): Hero3DLayout {
+export function computeHero3DLayout(width: number, height: number, compact = false): Hero3DLayout {
   const safeHeight = Math.max(1, height);
   const aspect = width / safeHeight;
+  if (compact) return { x: 0, y: -0.16, s: Math.min(0.98, aspect * 0.9) };
+
   const wide = aspect > 1.15;
   return {
     x: wide ? 1.75 : 0,
