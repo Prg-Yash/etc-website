@@ -1289,6 +1289,25 @@ body::after {
   }
 }
 
+@media (width > 900px) {
+  .mk {
+    grid-template-columns: max-content max-content;
+    justify-content: center;
+    column-gap: clamp(28px, 4vw, 72px);
+  }
+  .mk::before {
+    right: 0;
+  }
+  .mk h3 {
+    font-size: clamp(36px, min(5.7vw, 9.2vh), 106px);
+  }
+  #burgerSec .fig {
+    width: auto;
+    height: min(68vh, 580px, 48vw);
+    aspect-ratio: 10 / 11;
+  }
+}
+
 @media (max-width: 900px) {
   .fly {
     display: none;
