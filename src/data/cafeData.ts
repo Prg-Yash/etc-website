@@ -110,10 +110,10 @@ export const BURGER_STEPS = [
 ] as const;
 
 export const NOODLE_STEPS = [
-  'The bowl lands',
+  'The bowl is ready',
   'Masala Maggi in',
-  'Veggies and spice',
-  'Fresh coriander on top',
+  'Hot broth pours',
+  'Spring onion and chilli',
   'Dig in',
 ] as const;
 

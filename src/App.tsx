@@ -4,9 +4,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { CAFE_INFO, MARQUEE_WORDS, REAL_ASSETS } from './data/cafeData';
 import { createInitialHero3DState, isRectClearOfObstacles, type Rect2D } from './utils/animationMath';
-import { createInitialNoodleTimelineState, NOODLE_CUES } from './utils/noodlePhysics';
 import { initHeroCoffeeScene } from './scene/heroCoffeeScene';
-import { initNoodlePhotoStage } from './scene/noodlePhotoStage';
+import { initNoodleVideoStage } from './scene/noodleVideoStage';
 import { CafeEtcLogo } from './components/CafeEtcLogo';
 import { HeroSection } from './components/HeroSection';
 import { FoodAssemblySections } from './components/FoodAssemblySections';
@@ -123,15 +122,9 @@ export default function App() {
         gsap.to(S, { bs: 1, duration: 1.8, delay: 0.4, ease: 'elastic.out(1,.6)' });
       };
 
-      /* Scroll-driven noodle bowl */
-      const NS = createInitialNoodleTimelineState(rm);
       const noodleStage = $<HTMLElement>('.noodle-stage');
-      const noodleStageCtrl = noodleStage
-        ? initNoodlePhotoStage(noodleStage, NS)
-        : null;
-      if (noodleStageCtrl) {
-        cleanups.push(() => noodleStageCtrl.dispose());
-      }
+      const noodleVideo = !rm && noodleStage ? initNoodleVideoStage(noodleStage) : null;
+      if (noodleVideo) cleanups.push(noodleVideo.dispose);
 
       /* combos reveal */
       const cm = $('.cm');
@@ -206,7 +199,6 @@ export default function App() {
         S.drop = 0;
         S.bs = 1;
         heroGL?.draw();
-        noodleStageCtrl?.draw();
         return;
       }
 
@@ -468,26 +460,28 @@ export default function App() {
         .to('#burgerSec .fig', { rotation: -4, scale: 1.05, duration: 1 }, 7.6)
         .to({}, { duration: 0.8 });
 
-      const nt = mk('#noodles', 3200);
-      nt.eventCallback('onUpdate', () => noodleStageCtrl?.draw());
-      nt.to(NS, { simTime: NOODLE_CUES.end, duration: NOODLE_CUES.end }, 0)
-        .to(NS, { bowlScale: 1, bowlOpacity: 1, duration: 0.64, ease: 'power2.out' }, 0)
-        .addLabel('c0', NOODLE_CUES.bowl)
-        .addLabel('c1', NOODLE_CUES.pour)
-        .addLabel('c2', NOODLE_CUES.season)
-        .addLabel('c3', NOODLE_CUES.garnish)
-        .to(NS, { chopsticksProgress: 1, duration: 0.97 }, NOODLE_CUES.chopsticks)
-        .to(NS, { steamOpacity: 1, duration: 1.13, ease: 'sine.out' }, NOODLE_CUES.steam)
-        .addLabel('c4', NOODLE_CUES.ready);
+      const nt = noodleVideo ? mk('#noodles', 2800) : null;
+      if (!nt) $$('#noodles .cap li').forEach((caption) => caption.classList.add('on'));
+      const noodlePlayback = { time: 0 };
+      const noodleDuration = 208 / 24;
+      nt?.to(noodlePlayback, {
+        time: noodleDuration,
+        duration: noodleDuration,
+        onUpdate: () => noodleVideo?.requestTime(noodlePlayback.time),
+      })
+        .addLabel('c0', 0)
+        .addLabel('c1', 0.55)
+        .addLabel('c2', 4.42)
+        .addLabel('c3', 5.93)
+        .addLabel('c4', 8.15);
 
       /* Keep floating cup continuously hidden across both #burgerSec and #noodles (zero transition gap) */
       ScrollTrigger.create({
         trigger: '#burgerSec',
         start: 'top 95%',
         end: () =>
-          nt.scrollTrigger
-            ? nt.scrollTrigger.end + window.innerHeight * 0.9
-            : 'bottom top',
+          (nt?.scrollTrigger?.end ?? (($('#noodles')?.getBoundingClientRect().bottom ?? 0) + window.scrollY))
+            + window.innerHeight * 0.9,
         onToggle: (t) => {
           $('.fly')?.classList.toggle('gone', t.isActive);
           if (!t.isActive) syncFlyCollision();
