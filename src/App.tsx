@@ -13,8 +13,6 @@ import { MenuAndVisitSections } from './components/MenuAndVisitSections';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const COMPACT_HERO_QUERY = '(max-width: 960px), (max-aspect-ratio: 11/10)';
-
 const NAV_LINKS = [
   { href: '#story', label: 'Story' },
   { href: '#menu', label: 'Favourites' },
@@ -58,8 +56,7 @@ export default function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const compactHero = window.matchMedia(COMPACT_HERO_QUERY);
-    const skipLoader = compactHero.matches || params.get('autostart') === '1';
+    const skipLoader = params.get('autostart') === '1';
     const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(pointer: fine)').matches;
     setReducedMotion(rm);
@@ -114,10 +111,8 @@ export default function App() {
       const S = createInitialHero3DState(rm || skipLoader);
       const glCanvas = $<HTMLCanvasElement>('#gl');
       const heroEl = $<HTMLElement>('.hero');
-      const heroStage = $<HTMLElement>('.hero-art');
-      const heroGL = glCanvas && heroStage
-        ? initHeroCoffeeScene(glCanvas, heroStage, S, rm, compactHero)
-        : null;
+      const heroGL =
+        glCanvas && heroEl ? initHeroCoffeeScene(glCanvas, heroEl, S, rm) : null;
       if (heroGL) {
         cleanups.push(() => heroGL.dispose());
       }
@@ -225,7 +220,7 @@ export default function App() {
           const href = a.getAttribute('href');
           if (!href || !href.startsWith('#')) return;
           e.preventDefault();
-          lenis.scrollTo(href, { duration: compactHero.matches ? 0.65 : 1.8 });
+          lenis.scrollTo(href, { duration: 1.8 });
         };
         a.addEventListener('click', onAnchorClick);
         cleanups.push(() => a.removeEventListener('click', onAnchorClick));
@@ -289,81 +284,56 @@ export default function App() {
         flyEl.classList.toggle('avoid', !clear);
       };
 
-      const heroMedia = gsap.matchMedia();
-      cleanups.push(() => heroMedia.revert());
+      /* heroScroll (exact v7 pinned 3D hero choreography) */
       gsap.set('.fly', { autoAlpha: 0 });
-
-      heroMedia.add({ compact: COMPACT_HERO_QUERY, always: '(min-width: 0px)' }, ({ conditions }) => {
-        if (conditions?.compact) {
-          fv = -1;
-          if (heroEl && heroGL) {
-            gsap.fromTo(S, { rotX: 0.22, burst: 0.12 }, {
-              rotX: 0.56,
-              rotY: 1.15,
-              burst: 0.28,
-              ease: 'none',
-              onUpdate: heroGL.requestRender,
-              scrollTrigger: {
-                trigger: heroEl,
-                start: 'top top',
-                end: '60% top',
-                scrub: true,
-              },
-            });
-          }
-          return;
-        }
-
-        fv = -1;
-        const tl = gsap.timeline({
-          defaults: { ease: 'none' },
-          onUpdate: () => heroGL?.requestRender(),
-          scrollTrigger: {
-            trigger: '.hero',
-            start: 'top top',
-            end: '+=3800',
-            pin: true,
-            anticipatePin: 1,
-            refreshPriority: 1,
-            scrub: 1,
-            onUpdate: (s) => {
-              const v = s.progress >= 1 ? 1 : 0;
-              if (v !== fv) {
-                fv = v;
-                gsap.to('.fly', { autoAlpha: v, duration: 0.45, overwrite: 'auto' });
-                if (v === 1) syncFlyCollision();
-              }
-            },
+      const compactHero = window.matchMedia('(max-width: 960px)');
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        onUpdate: () => heroGL?.requestRender(),
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: () => (compactHero.matches ? '+=1700' : '+=3800'),
+          pin: true,
+          anticipatePin: 1,
+          scrub: compactHero.matches ? 0.45 : 1,
+          onUpdate: (s) => {
+            const v = s.progress >= 1 ? 1 : 0;
+            if (v !== fv) {
+              fv = v;
+              gsap.to('.fly', { autoAlpha: v, duration: 0.45, overwrite: 'auto' });
+              if (v === 1) syncFlyCollision();
+            }
           },
-        });
-        tl.to('.w1', { xPercent: -18, duration: 10 }, 0)
-          .to('.w2', { xPercent: 14, duration: 10 }, 0)
-          .to('.w3', { xPercent: -12, duration: 10 }, 0)
-          .fromTo(
-            '.sub, .cta, .hint',
-            { opacity: 1, y: 0 },
-            { opacity: 0, y: -30, duration: 1.6, ease: 'power2.in', immediateRender: false },
-            0
-          )
-          .fromTo(
-            '.badge',
-            { y: 0, rotation: 0, opacity: 1 },
-            { y: -90, rotation: 120, opacity: 0, duration: 6, immediateRender: false },
-            0
-          )
-          .to(S, { rotY: 0.6 + Math.PI * 3, duration: 10 }, 0)
-          .to(S, { camZ: 5.8, duration: 3, ease: 'power2.inOut' }, 0)
-          .to(S, { burst: 1, duration: 2.6, ease: 'power2.out' }, 2)
-          .to(S, { rotX: 1.08, sc: 1.15, cen: 1, camZ: 5.5, duration: 3.2, ease: 'power3.inOut' }, 4.5)
-          .to('.w', { opacity: 0, y: -26, duration: 2.2, ease: 'power2.inOut' }, 4.6)
-          .to(S, { burst: 0.3, duration: 2.2, ease: 'power2.inOut' }, 7)
-          .fromTo(
-            '.end',
-            { opacity: 0, y: 36 },
-            { opacity: 1, y: 0, duration: 1.5, ease: 'power3.out', immediateRender: false },
-            7.3
-          );
+        },
       });
+      tl.to('.w1', { xPercent: -18, duration: 10 }, 0)
+        .to('.w2', { xPercent: 14, duration: 10 }, 0)
+        .to('.w3', { xPercent: -12, duration: 10 }, 0)
+        .fromTo(
+          '.sub, .cta, .hint',
+          { opacity: 1, y: 0 },
+          { opacity: 0, y: -30, duration: 1.6, ease: 'power2.in', immediateRender: false },
+          0
+        )
+        .fromTo(
+          '.badge',
+          { y: 0, rotation: 0, opacity: 1 },
+          { y: -90, rotation: 120, opacity: 0, duration: 6, immediateRender: false },
+          0
+        )
+        .to(S, { rotY: 0.6 + Math.PI * 3, duration: 10 }, 0)
+        .to(S, { camZ: 5.8, duration: 3, ease: 'power2.inOut' }, 0)
+        .to(S, { burst: 1, duration: 2.6, ease: 'power2.out' }, 2)
+        .to(S, { rotX: 1.08, sc: 1.15, cen: 1, camZ: 5.5, duration: 3.2, ease: 'power3.inOut' }, 4.5)
+        .to('.w', { opacity: 0, y: -26, duration: 2.2, ease: 'power2.inOut' }, 4.6)
+        .to(S, { burst: 0.3, duration: 2.2, ease: 'power2.inOut' }, 7)
+        .fromTo(
+          '.end',
+          { opacity: 0, y: 36 },
+          { opacity: 1, y: 0, duration: 1.5, ease: 'power3.out', immediateRender: false },
+          7.3
+        );
 
       /* marquee */
       const mqT = gsap.to('#mq', { xPercent: -25, ease: 'none', repeat: -1, duration: 22 });

@@ -1,9 +1,10 @@
 import React from 'react';
-import { REAL_ASSETS } from '../data/cafeData';
 
 export const HeroSection: React.FC = () => {
   return (
     <header className="hero" id="top">
+      <canvas id="gl" aria-hidden="true" />
+
       <span className="w w1">
         <i>Eat.</i>
       </span>
@@ -20,11 +21,6 @@ export const HeroSection: React.FC = () => {
       <a className="cta" href="#story">
         Take a look inside
       </a>
-
-      <div className="hero-art" aria-hidden="true">
-        <img className="hero-art__fallback" src={REAL_ASSETS.heroCup} alt="" decoding="async" />
-        <canvas id="gl" />
-      </div>
 
       <div className="end">
         Sip slow.<b>Stay long.</b>

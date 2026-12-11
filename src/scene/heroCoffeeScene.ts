@@ -211,10 +211,9 @@ function createCafeEtcCupDecalTexture(): THREE.CanvasTexture {
 
 export function initHeroCoffeeScene(
   canvas: HTMLCanvasElement,
-  stage: HTMLElement,
+  heroEl: HTMLElement,
   state: Hero3DState,
-  reducedMotion: boolean,
-  compactHero: MediaQueryList
+  reducedMotion: boolean
 ): Hero3DController | null {
   try {
     const isSoftwareGl = detectSoftwareGl();
@@ -571,13 +570,15 @@ export function initHeroCoffeeScene(
     /* Layout, pointer & visibility tracking (declared before draw & resize) */
     let disposed = false;
     let needsRender = true;
-    let layout = computeHero3DLayout(stage.clientWidth, stage.clientHeight, compactHero.matches);
+    let layout = computeHero3DLayout(
+      heroEl.clientWidth || window.innerWidth,
+      heroEl.clientHeight || window.innerHeight
+    );
     let tx = 0;
     let ty = 0;
     let mx = 0;
     let my = 0;
     let visible = true;
-    let rendered = false;
 
     const draw = () => {
       if (disposed) return;
@@ -616,10 +617,6 @@ export function initHeroCoffeeScene(
       }
       beanMesh.instanceMatrix.needsUpdate = true;
       renderer.render(scene, camera);
-      if (!rendered) {
-        stage.classList.add('has-coffee-scene');
-        rendered = true;
-      }
       needsRender = false;
     };
 
@@ -681,25 +678,24 @@ export function initHeroCoffeeScene(
     window.addEventListener('pointermove', onPointerMove);
 
     const resize = () => {
-      const w = Math.max(1, stage.clientWidth);
-      const h = Math.max(1, stage.clientHeight);
+      const w = Math.max(1, heroEl.clientWidth);
+      const h = Math.max(1, heroEl.clientHeight);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      layout = computeHero3DLayout(w, h, compactHero.matches);
+      layout = computeHero3DLayout(w, h);
       steamMat.uniforms.px.value = renderer.getPixelRatio();
       needsRender = true;
       if (reducedMotion) draw();
     };
     const resizeObs = new ResizeObserver(resize);
-    resizeObs.observe(stage);
-    compactHero.addEventListener('change', resize);
+    resizeObs.observe(heroEl);
     resize();
 
     const visObs = new IntersectionObserver((entries) => {
       visible = entries[0]?.isIntersecting ?? true;
     });
-    visObs.observe(stage);
+    visObs.observe(heroEl);
 
     /* Paced software-WebGL loop vs native GPU rAF loop */
     let swTimer = 0;
@@ -758,10 +754,8 @@ export function initHeroCoffeeScene(
         window.clearTimeout(swTimer);
         gsap.ticker.remove(onGpuTick);
         window.removeEventListener('pointermove', onPointerMove);
-        compactHero.removeEventListener('change', resize);
         resizeObs.disconnect();
         visObs.disconnect();
-        stage.classList.remove('has-coffee-scene');
         disposables.forEach((d) => d.dispose());
         renderer.dispose();
       },
